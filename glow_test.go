@@ -64,3 +64,28 @@ func TestLoadRemoteImagesEnv(t *testing.T) {
 		t.Error("expected GLOW_LOAD_REMOTE_IMAGES to enable remote image loading")
 	}
 }
+
+func TestValidateStyle(t *testing.T) {
+	tt := []struct {
+		name      string
+		in        string
+		wantStyle string
+		wantErr   bool
+	}{
+		{name: "auto passes through", in: "auto", wantStyle: "auto"},
+		{name: "named built-in passes through", in: "dark", wantStyle: "dark"},
+		{name: "missing style file falls back to auto", in: "/nonexistent/path/to/style.json", wantStyle: "auto"},
+	}
+
+	for _, tc := range tt {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := validateStyle(tc.in)
+			if (err != nil) != tc.wantErr {
+				t.Fatalf("validateStyle(%q) error = %v, wantErr %v", tc.in, err, tc.wantErr)
+			}
+			if got != tc.wantStyle {
+				t.Errorf("validateStyle(%q) = %q, want %q", tc.in, got, tc.wantStyle)
+			}
+		})
+	}
+}
