@@ -246,6 +246,8 @@ images: true
 imageMaxRows: 20
 # load images referenced by http(s) URLs, disabled to avoid leaking your IP
 loadRemoteImages: false
+# default sort order for the file list: "name" or "modified" (TUI-mode only)
+sort: "name"
 ```
 
 ## Contributing

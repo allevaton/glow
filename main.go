@@ -55,6 +55,7 @@ var (
 	imageProtocol   ansi.ImageProtocol
 	detectOnce      sync.Once
 	refreshInterval time.Duration
+	sortFlag        string
 
 	rootCmd = &cobra.Command{
 		Use:   "glow [SOURCE|DIR]",
@@ -193,6 +194,7 @@ func validateOptions(cmd *cobra.Command) error {
 	imageMaxRows = viper.GetInt("imageMaxRows")
 	loadRemoteImages = viper.GetBool("loadRemoteImages")
 	refreshInterval = viper.GetDuration("refreshInterval")
+	sortFlag = viper.GetString("sort")
 
 	if pager && tui {
 		return errors.New("cannot use both pager and tui")
@@ -427,6 +429,7 @@ func runTUI(path string, content string) error {
 	// The env var is read by env.ParseAs, the config file by Viper.
 	cfg.LoadRemoteImages = cfg.LoadRemoteImages || viper.GetBool("loadRemoteImages")
 	cfg.RefreshInterval = refreshInterval
+	cfg.DefaultSort = sortFlag
 
 	// Run Bubble Tea program
 	prog, cleanup := ui.NewProgram(cfg, content)
@@ -490,6 +493,7 @@ func init() {
 	rootCmd.Flags().BoolVarP(&mouse, "mouse", "m", false, "enable mouse wheel (TUI-mode only)")
 	_ = rootCmd.Flags().MarkHidden("mouse")
 	rootCmd.Flags().DurationVar(&refreshInterval, "refresh-interval", 5*time.Second, "interval for auto-refreshing the file list (TUI-mode only, 0 disables)")
+	rootCmd.Flags().StringVar(&sortFlag, "sort", "name", "default sort order for the file list: name or modified (TUI-mode only)")
 
 	// Config bindings
 	_ = viper.BindPFlag("pager", rootCmd.Flags().Lookup("pager"))
@@ -504,6 +508,7 @@ func init() {
 	_ = viper.BindPFlag("images", rootCmd.Flags().Lookup("images"))
 	_ = viper.BindPFlag("imageMaxRows", rootCmd.Flags().Lookup("image-max-rows"))
 	_ = viper.BindPFlag("refreshInterval", rootCmd.Flags().Lookup("refresh-interval"))
+	_ = viper.BindPFlag("sort", rootCmd.Flags().Lookup("sort"))
 
 	viper.SetDefault("style", "auto")
 	viper.SetDefault("width", 0)
@@ -511,6 +516,7 @@ func init() {
 	viper.SetDefault("images", true)
 	viper.SetDefault("imageMaxRows", 20)
 	viper.SetDefault("loadRemoteImages", false)
+	viper.SetDefault("sort", "name")
 
 	rootCmd.AddCommand(configCmd, manCmd)
 }
