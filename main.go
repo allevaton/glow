@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 
 	"mvdan.cc/sh/v3/shell"
 
@@ -51,8 +52,9 @@ var (
 
 	// imageProtocol is the graphics protocol detected for the terminal. It
 	// is resolved at most once via imageProtocolForCLI.
-	imageProtocol ansi.ImageProtocol
-	detectOnce    sync.Once
+	imageProtocol   ansi.ImageProtocol
+	detectOnce      sync.Once
+	refreshInterval time.Duration
 
 	rootCmd = &cobra.Command{
 		Use:   "glow [SOURCE|DIR]",
@@ -190,6 +192,7 @@ func validateOptions(cmd *cobra.Command) error {
 	images = viper.GetBool("images")
 	imageMaxRows = viper.GetInt("imageMaxRows")
 	loadRemoteImages = viper.GetBool("loadRemoteImages")
+	refreshInterval = viper.GetDuration("refreshInterval")
 
 	if pager && tui {
 		return errors.New("cannot use both pager and tui")
@@ -423,6 +426,7 @@ func runTUI(path string, content string) error {
 	cfg.ImageMaxRows = viper.GetInt("imageMaxRows")
 	// The env var is read by env.ParseAs, the config file by Viper.
 	cfg.LoadRemoteImages = cfg.LoadRemoteImages || viper.GetBool("loadRemoteImages")
+	cfg.RefreshInterval = refreshInterval
 
 	// Run Bubble Tea program
 	prog, cleanup := ui.NewProgram(cfg, content)
@@ -485,6 +489,7 @@ func init() {
 	rootCmd.Flags().IntVar(&imageMaxRows, "image-max-rows", 20, "maximum number of terminal rows an image may occupy (0 for no limit)")
 	rootCmd.Flags().BoolVarP(&mouse, "mouse", "m", false, "enable mouse wheel (TUI-mode only)")
 	_ = rootCmd.Flags().MarkHidden("mouse")
+	rootCmd.Flags().DurationVar(&refreshInterval, "refresh-interval", 5*time.Second, "interval for auto-refreshing the file list (TUI-mode only, 0 disables)")
 
 	// Config bindings
 	_ = viper.BindPFlag("pager", rootCmd.Flags().Lookup("pager"))
@@ -498,6 +503,7 @@ func init() {
 	_ = viper.BindPFlag("all", rootCmd.Flags().Lookup("all"))
 	_ = viper.BindPFlag("images", rootCmd.Flags().Lookup("images"))
 	_ = viper.BindPFlag("imageMaxRows", rootCmd.Flags().Lookup("image-max-rows"))
+	_ = viper.BindPFlag("refreshInterval", rootCmd.Flags().Lookup("refresh-interval"))
 
 	viper.SetDefault("style", "auto")
 	viper.SetDefault("width", 0)
