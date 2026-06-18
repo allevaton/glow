@@ -12,6 +12,7 @@ type Config struct {
 	GlamourStyle     string `env:"GLAMOUR_STYLE"`
 	EnableMouse      bool
 	PreserveNewLines bool
+	ShowFrontmatter  bool
 	DefaultSort      string
 
 	// Images controls whether to render images in the pager using the

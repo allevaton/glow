@@ -213,7 +213,7 @@ func newModel(cfg Config, content string) tea.Model {
 			localPath: path,
 			Note:      stripAbsolutePath(path, cwd),
 			Modtime:   info.ModTime(),
-			Body:      string(utils.RemoveFrontmatter([]byte(body))),
+			Body:      body,
 		}
 	}
 
@@ -324,8 +324,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case fetchedMarkdownMsg:
 		// We've loaded a markdown file's contents for rendering
 		m.pager.setDocument(*msg)
-		body := string(utils.RemoveFrontmatter([]byte(msg.Body)))
-		cmds = append(cmds, renderWithGlamour(m.pager, body))
+		cmds = append(cmds, renderWithGlamour(m.pager, msg.Body))
 
 	case uv.KittyGraphicsEvent:
 		// The terminal answered our kitty graphics query from Init. Enable
@@ -335,8 +334,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.common.imageProtocol = ansi.ImageProtocolKittyPlaceholders
 			log.Debug("terminal supports the kitty graphics protocol")
 			if m.state == stateShowDocument {
-				body := string(utils.RemoveFrontmatter([]byte(m.pager.currentDocument.Body)))
-				cmds = append(cmds, renderWithGlamour(m.pager, body))
+				cmds = append(cmds, renderWithGlamour(m.pager, m.pager.currentDocument.Body))
 			}
 		}
 

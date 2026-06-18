@@ -694,27 +694,28 @@ func glamourRender(m pagerModel, markdown string, loadRemoteImages bool) (string
 		// same way the CLI does.
 		options = append(options, glamour.WithBaseURL(utils.FileBaseURL(m.currentDocument.localPath)))
 	}
-	r, err := glamour.NewTermRenderer(options...)
-	if err != nil {
-		return "", nil, fmt.Errorf("error creating glamour renderer: %w", err)
-	}
 
-	if isCode {
-		markdown = utils.WrapCodeBlock(markdown, filepath.Ext(m.currentDocument.Note))
+	// The graphics commands are out-of-band sequences the caller must write
+	// to the terminal before displaying the rendered content.
+	var (
+		out      string
+		graphics []string
+		err      error
+	)
+	switch {
+	case isCode:
+		out, graphics, err = renderOnce(options, utils.WrapCodeBlock(markdown, filepath.Ext(m.currentDocument.Note)))
+		out = strings.TrimSpace(out)
+	case m.common.cfg.ShowFrontmatter:
+		out, graphics, err = utils.RenderWithFrontmatter([]byte(markdown), options)
+	default:
+		out, graphics, err = renderOnce(options, string(utils.RemoveFrontmatter([]byte(markdown))))
 	}
-
-	out, err := r.Render(markdown)
 	if err != nil {
 		return "", nil, fmt.Errorf("error rendering markdown: %w", err)
 	}
 
-	// The graphics commands are out-of-band sequences the caller must write
-	// to the terminal before displaying the rendered content.
-	graphics := r.GraphicsCommands()
-
-	if isCode {
-		out = strings.TrimSpace(out)
-	} else {
+	if !isCode {
 		out = utils.ApplyTextSizing(out)
 	}
 
@@ -737,6 +738,18 @@ func glamourRender(m pagerModel, markdown string, loadRemoteImages bool) (string
 	}
 
 	return content.String(), graphics, nil
+}
+
+func renderOnce(options []glamour.TermRendererOption, md string) (string, []string, error) {
+	r, err := glamour.NewTermRenderer(options...)
+	if err != nil {
+		return "", nil, fmt.Errorf("error creating glamour renderer: %w", err)
+	}
+	out, err := r.Render(md)
+	if err != nil {
+		return "", nil, fmt.Errorf("glamour render: %w", err)
+	}
+	return out, r.GraphicsCommands(), nil
 }
 
 func (m *pagerModel) initWatcher() {
