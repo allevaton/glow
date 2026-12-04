@@ -1,6 +1,8 @@
 package main
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
 	"charm.land/glow/v3/ui"
@@ -87,5 +89,24 @@ func TestValidateStyle(t *testing.T) {
 				t.Errorf("validateStyle(%q) = %q, want %q", tc.in, got, tc.wantStyle)
 			}
 		})
+	}
+}
+
+// The renderer reads the style file by the returned path, so an unexpanded
+// $VAR or ~/ path would fail there even though the file exists.
+func TestValidateStyleReturnsExpandedPath(t *testing.T) {
+	dir := t.TempDir()
+	want := filepath.Join(dir, "style.json")
+	if err := os.WriteFile(want, []byte("{}"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("GLOW_TEST_STYLE_DIR", dir)
+
+	got, err := validateStyle("$GLOW_TEST_STYLE_DIR/style.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != want {
+		t.Errorf("validateStyle returned %q, want %q", got, want)
 	}
 }

@@ -179,7 +179,7 @@ func validateStyle(style string) (string, error) {
 	if err != nil {
 		return style, fmt.Errorf("unable to stat file: %w", err)
 	}
-	return style, nil
+	return expanded, nil
 }
 
 func validateOptions(cmd *cobra.Command) error {
