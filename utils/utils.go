@@ -24,7 +24,8 @@ func RemoveFrontmatter(content []byte) []byte {
 	return content
 }
 
-var yamlPattern = regexp.MustCompile(`(?m)^---\r?\n(\s*\r?\n)?`)
+// A fence may end the file, so a closing "---" with no newline still counts.
+var yamlPattern = regexp.MustCompile(`(?m)^---(?:\r?\n(\s*\r?\n)?|\z)`)
 
 func detectFrontmatter(c []byte) []int {
 	if matches := yamlPattern.FindAllIndex(c, 2); len(matches) > 1 {

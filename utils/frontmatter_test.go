@@ -51,6 +51,13 @@ func TestFrontmatterTableMarkdown(t *testing.T) {
 			wantBody: "body",
 		},
 		{
+			name:     "closing fence at end of file",
+			input:    "---\ntitle: Hi\n---",
+			wantOK:   true,
+			wantRows: []string{"| title | Hi |"},
+			wantBody: "",
+		},
+		{
 			name:     "no frontmatter",
 			input:    "# Just a body\n",
 			wantOK:   false,
@@ -162,4 +169,10 @@ func firstNonBlank(s string) string {
 		}
 	}
 	return ""
+}
+
+func TestRemoveFrontmatterClosingFenceAtEOF(t *testing.T) {
+	if got := string(RemoveFrontmatter([]byte("---\ntitle: Hi\n---"))); got != "" {
+		t.Errorf("RemoveFrontmatter left %q, want the frontmatter stripped", got)
+	}
 }
